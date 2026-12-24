@@ -409,7 +409,7 @@
       <div class="brand-badge">P</div>
       <div>
         <h1>SUPER PING-PONG TENNIS — REINO COGUMELO</h1>
-        <p class="subtitle">Versão Web Direta (Zero Instalação) • Teclado, Mouse &amp; Webcam</p>
+        <p id="header-subtitle" class="subtitle">Versão Web Direta (Zero Instalação) • Teclado, Mouse, Controle &amp; Webcam</p>
       </div>
     </div>
     <div class="toolbar">
@@ -468,10 +468,14 @@
             </div>
 
             <div class="char-stats">
-              <strong>Comandos rápidos:</strong> Mova com <span class="kbd">WASD</span> / <span class="kbd">Setas</span> ou
-              <strong>Mouse</strong>. Rebatidas: <span class="kbd">J/Z</span> Topspin, <span class="kbd">K/X</span> Curva,
-              <span class="kbd">L/C</span> Smash, <span class="kbd">I/V</span> Lob (<span class="kbd">+S</span> Curtinha) e
-              <span class="kbd">Clique Esq</span> ou <span class="kbd">E</span> Especial!
+              <strong>Comandos rápidos:</strong> Mova com <span class="kbd">WASD</span> / <span class="kbd">Setas</span>,
+              <strong>Mouse</strong> ou <strong>Controle (Analógico / D-Pad)</strong>.
+              Rebatidas: <span class="kbd">J/Z</span> (<span class="kbd">A/×</span>) Topspin,
+              <span class="kbd">K/X</span> (<span class="kbd">B/○</span>) Curva,
+              <span class="kbd">L/C</span> (<span class="kbd">X/□</span>) Smash,
+              <span class="kbd">I/V</span> (<span class="kbd">Y/△</span>) Lob (<span class="kbd">+S</span> Curtinha) e
+              <span class="kbd">Clique Esq / E / RB / RT</span> Especial!
+              (<span class="kbd">LB</span> Auto-Rebate • <span class="kbd">Start</span> Pausa)
             </div>
           </div>
         </div>
@@ -613,6 +617,7 @@
 
     const CONTROL_MODES = [
       { id: "keyboard", label: "Teclado" },
+      { id: "gamepad", label: "Controle" },
       { id: "mouse", label: "Mouse" },
       { id: "camera", label: "Webcam" },
       { id: "hybrid", label: "Híbrido" }
@@ -1161,6 +1166,158 @@
     const keysDown = new Set();
     let heldShotKey = null;
     const mouseState = { active: false, targetX: 0, targetY: 1.02 };
+    const GAMEPAD_DEADZONE = 0.22;
+    const GAMEPAD_SHOT_MAP = { 0: SHOT.TOPSPIN, 1: SHOT.SLICE, 2: SHOT.FLAT, 3: SHOT.LOB };
+    const gamepadState = {
+      connected: false,
+      name: "",
+      dx: 0,
+      dy: 0,
+      prevButtons: [],
+      heldBtn: null
+    };
+
+    function updateGamepadBadge() {
+      const sub = document.getElementById("header-subtitle");
+      if (!sub) return;
+      if (gamepadState.connected) {
+        sub.textContent = "Versão Web Direta • Controle Conectado! (A/B/X/Y • RB Especial • Start Pausa)";
+      } else {
+        sub.textContent = "Versão Web Direta (Zero Instalação) • Teclado, Mouse, Controle & Webcam";
+      }
+    }
+
+    window.addEventListener("gamepadconnected", ev => {
+      gamepadState.connected = true;
+      gamepadState.name = ev.gamepad?.id || "Controle";
+      updateGamepadBadge();
+    });
+    window.addEventListener("gamepaddisconnected", () => {
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      gamepadState.connected = pads.length > 0;
+      gamepadState.dx = 0;
+      gamepadState.dy = 0;
+      gamepadState.prevButtons = [];
+      gamepadState.heldBtn = null;
+      updateGamepadBadge();
+    });
+
+    function readActiveGamepad() {
+      if (!navigator.getGamepads) return null;
+      const pads = navigator.getGamepads();
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i] && pads[i].connected) return pads[i];
+      }
+      return null;
+    }
+
+    function pollGamepad() {
+      const gp = readActiveGamepad();
+      if (!gp) {
+        if (gamepadState.connected) {
+          gamepadState.connected = false;
+          gamepadState.dx = 0;
+          gamepadState.dy = 0;
+          gamepadState.prevButtons = [];
+          gamepadState.heldBtn = null;
+          updateGamepadBadge();
+        }
+        return;
+      }
+      if (!gamepadState.connected) {
+        gamepadState.connected = true;
+        gamepadState.name = gp.id || "Controle";
+        updateGamepadBadge();
+      }
+
+      // Analog left stick + D-pad
+      let dx = 0, dy = 0;
+      if (gp.axes && gp.axes.length >= 2) {
+        if (Math.abs(gp.axes[0]) >= GAMEPAD_DEADZONE) dx = gp.axes[0];
+        if (Math.abs(gp.axes[1]) >= GAMEPAD_DEADZONE) dy = gp.axes[1];
+      }
+      const btnDown = idx => !!(gp.buttons && gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.45));
+      if (btnDown(14)) dx = -1;
+      if (btnDown(15)) dx = 1;
+      if (btnDown(12)) dy = -1;
+      if (btnDown(13)) dy = 1;
+      gamepadState.dx = dx;
+      gamepadState.dy = dy;
+
+      const prev = gamepadState.prevButtons;
+      const justPressed = idx => btnDown(idx) && !prev[idx];
+      const justReleased = idx => !btnDown(idx) && !!prev[idx];
+
+      // Menu / pause / victory navigation
+      if (match.screen === "menu") {
+        if (justPressed(14)) { cfg.playerIdx = (cfg.playerIdx - 1 + CHARACTERS.length) % CHARACTERS.length; sound.play("menu"); renderChips(); }
+        if (justPressed(15)) { cfg.playerIdx = (cfg.playerIdx + 1) % CHARACTERS.length; sound.play("menu"); renderChips(); }
+        if (justPressed(12)) { cfg.diffIdx = (cfg.diffIdx - 1 + DIFFICULTIES.length) % DIFFICULTIES.length; sound.play("menu"); renderChips(); }
+        if (justPressed(13)) { cfg.diffIdx = (cfg.diffIdx + 1) % DIFFICULTIES.length; sound.play("menu"); renderChips(); }
+        if (justPressed(0) || justPressed(9)) {
+          sound.unlock();
+          if (document.getElementById("camera-modal").classList.contains("hidden")) startMatch();
+        }
+      } else if (match.screen === "victory") {
+        if (justPressed(0) || justPressed(9)) { sound.unlock(); startMatch(); }
+        else if (justPressed(1)) {
+          match.screen = "menu";
+          document.getElementById("victory-modal").classList.add("hidden");
+          document.getElementById("setup-panel").classList.remove("hidden");
+        }
+      } else if (match.screen === "paused") {
+        if (justPressed(0) || justPressed(1) || justPressed(9)) {
+          match.screen = "playing";
+          document.getElementById("pause-modal").classList.add("hidden");
+        }
+      } else if (match.screen === "playing") {
+        const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+        const camAssist = (ctrlId === "camera" || ctrlId === "hybrid");
+
+        if (justPressed(9)) {
+          match.screen = "paused";
+          document.getElementById("pause-modal").classList.remove("hidden");
+        } else if (justPressed(4)) {
+          match.autoSwing = !match.autoSwing;
+          updateUIState();
+        } else {
+          // Shots: A/B/X/Y + RB (5) / RT (7) for Special
+          const candidates = [0, 1, 2, 3, 5, 7];
+          for (const idx of candidates) {
+            if (justPressed(idx)) {
+              sound.unlock();
+              const shot = (idx === 5 || idx === 7)
+                ? (match.player.energy >= MAX_ENERGY ? SHOT.SPECIAL : SHOT.TOPSPIN)
+                : GAMEPAD_SHOT_MAP[idx];
+              if (match.phase === "serve_wait" && match.server === "player") {
+                executePlayerServe(shot);
+              } else if (match.phase === "rally") {
+                if (canHitBall(match.player, camAssist)) {
+                  const { ax, ad } = getAimAxes();
+                  executeStrike(match.player, shot, match.player.charge, ax, ad);
+                } else {
+                  match.player.chargingShot = shot;
+                  gamepadState.heldBtn = idx;
+                }
+              }
+            } else if (justReleased(idx) && gamepadState.heldBtn === idx) {
+              const shot = match.player.chargingShot, chg = match.player.charge;
+              match.player.chargingShot = null; match.player.charge = 0; gamepadState.heldBtn = null;
+              if (shot && match.phase === "rally" && canHitBall(match.player, camAssist)) {
+                const { ax, ad } = getAimAxes();
+                executeStrike(match.player, shot, chg, ax, ad);
+              }
+            }
+          }
+        }
+      }
+
+      const nextPrev = [];
+      for (let i = 0; i < (gp.buttons ? gp.buttons.length : 0); i++) {
+        nextPrev[i] = btnDown(i);
+      }
+      gamepadState.prevButtons = nextPrev;
+    }
 
     function computeServer(sp, sa, targetPts) {
       const tot = sp + sa;
@@ -1368,7 +1525,15 @@
       if (keysDown.has("d") || keysDown.has("arrowright")) ax += 0.85;
       if (keysDown.has("s") || keysDown.has("arrowdown")) ad = -1;
       else if (keysDown.has("w") || keysDown.has("arrowup")) ad = 1;
-      if (ax === 0 && (CONTROL_MODES[cfg.controlIdx].id !== "keyboard")) {
+      if (ax === 0 && Math.abs(gamepadState.dx) >= GAMEPAD_DEADZONE) {
+        ax = Math.max(-0.85, Math.min(0.85, gamepadState.dx * 0.95));
+      }
+      if (ad === 0) {
+        if (gamepadState.dy > 0.35) ad = -1;
+        else if (gamepadState.dy < -0.35) ad = 1;
+      }
+      const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+      if (ax === 0 && (ctrlId === "camera" || ctrlId === "hybrid" || ctrlId === "mouse")) {
         ax = match.player.x >= 0.1 ? -0.55 : (match.player.x <= -0.1 ? 0.55 : 0.25);
       }
       return { ax, ad };
@@ -1513,8 +1678,12 @@
       if (keysDown.has("s") || keysDown.has("arrowdown")) dy += 1;
 
       const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+      if (dx === 0 && dy === 0 && (Math.abs(gamepadState.dx) > 0 || Math.abs(gamepadState.dy) > 0)) {
+        dx = gamepadState.dx;
+        dy = gamepadState.dy;
+      }
       if (dx !== 0 || dy !== 0) {
-        const mag = Math.hypot(dx, dy);
+        const mag = Math.max(1, Math.hypot(dx, dy));
         const spd = effectiveSpeed(match.player);
         match.player.x = Math.max(-1.36, Math.min(1.36, match.player.x + (dx / mag) * spd * dt));
         match.player.y = Math.max(0.34, Math.min(1.18, match.player.y + (dy / mag) * spd * dt));
@@ -2223,7 +2392,8 @@
       if (k === "e") {
         if (match.phase === "serve_wait" && match.server === "player") executePlayerServe(SHOT.TOPSPIN);
         else if (match.phase === "rally") {
-          const camAssist = CONTROL_MODES[cfg.controlIdx].id !== "keyboard";
+          const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+          const camAssist = (ctrlId === "camera" || ctrlId === "hybrid" || ctrlId === "mouse");
           const shot = match.player.energy >= MAX_ENERGY ? SHOT.SPECIAL : SHOT.TOPSPIN;
           if (canHitBall(match.player, camAssist)) {
             const { ax, ad } = getAimAxes();
@@ -2236,7 +2406,8 @@
         const shot = SHOT_KEY_MAP[k];
         if (match.phase === "serve_wait" && match.server === "player") executePlayerServe(shot);
         else if (match.phase === "rally") {
-          const camAssist = CONTROL_MODES[cfg.controlIdx].id !== "keyboard";
+          const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+          const camAssist = (ctrlId === "camera" || ctrlId === "hybrid" || ctrlId === "mouse");
           if (canHitBall(match.player, camAssist)) {
             const { ax, ad } = getAimAxes();
             executeStrike(match.player, shot, match.player.charge, ax, ad);
@@ -2253,7 +2424,8 @@
       if (match.screen === "playing" && heldShotKey === k) {
         const shot = match.player.chargingShot, chg = match.player.charge;
         match.player.chargingShot = null; match.player.charge = 0; heldShotKey = null;
-        const camAssist = CONTROL_MODES[cfg.controlIdx].id !== "keyboard";
+        const ctrlId = CONTROL_MODES[cfg.controlIdx].id;
+        const camAssist = (ctrlId === "camera" || ctrlId === "hybrid" || ctrlId === "mouse");
         if (shot && match.phase === "rally" && canHitBall(match.player, camAssist)) {
           const { ax, ad } = getAimAxes();
           executeStrike(match.player, shot, chg, ax, ad);
@@ -2271,6 +2443,7 @@
     function loop(now) {
       const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
+      pollGamepad();
       cam.update(now);
       if (match.screen === "playing") stepGameplay(dt);
       renderFrame();

@@ -59,10 +59,28 @@ if HAS_PYGAME:
         pygame.K_i: SHOT_LOB,
         pygame.K_v: SHOT_LOB,
     }
+    # Standard Xbox / PlayStation / Switch Pro button mapping via pygame.joystick
+    GAMEPAD_SHOT_BUTTONS: Dict[int, str] = {
+        0: SHOT_TOPSPIN,   # A / Cross
+        1: SHOT_SLICE,     # B / Circle
+        2: SHOT_FLAT,      # X / Square
+        3: SHOT_LOB,       # Y / Triangle
+    }
+    GAMEPAD_BTN_AUTO_SWING = 4  # LB / L1
+    GAMEPAD_BTN_SPECIAL = 5     # RB / R1
+    GAMEPAD_BTN_PAUSE = 7       # Start / Options (common on Xbox/XInput)
+    GAMEPAD_BTN_START_ALT = 9   # Start / Options (common on DirectInput/PlayStation)
+    GAMEPAD_DEADZONE = 0.22
 else:
     SoundManager = None  # type: ignore[assignment]
     EffectsManager = None  # type: ignore[assignment]
     SHOT_KEY_MAP = {}
+    GAMEPAD_SHOT_BUTTONS = {}
+    GAMEPAD_BTN_AUTO_SWING = 4
+    GAMEPAD_BTN_SPECIAL = 5
+    GAMEPAD_BTN_PAUSE = 7
+    GAMEPAD_BTN_START_ALT = 9
+    GAMEPAD_DEADZONE = 0.22
 
 
 def compute_server(score_player: int, score_ai: int, points_to_win: int) -> str:
@@ -157,10 +175,86 @@ class PingPongGame:
             "specials": 0,
         }
         self._held_shot_key: Optional[int] = None
+        self._held_gamepad_btn: Optional[int] = None
+        self._joysticks: Dict[int, object] = {}
+        self._gamepad_rt_down: bool = False
+        self._init_joysticks()
         self._player_won: bool = True
 
         if quick_start:
             self.start_match()
+
+    def _init_joysticks(self) -> None:
+        if not HAS_PYGAME or pygame is None:
+            return
+        try:
+            if not pygame.joystick.get_init():
+                pygame.joystick.init()
+            self._joysticks.clear()
+            for i in range(pygame.joystick.get_count()):
+                joy = pygame.joystick.Joystick(i)
+                joy.init()
+                self._joysticks[joy.get_instance_id()] = joy
+        except Exception:
+            pass
+
+    @property
+    def gamepad_connected(self) -> bool:
+        return len(self._joysticks) > 0
+
+    def _get_gamepad_axes(self) -> Tuple[float, float]:
+        """Read normalized (dx, dy) from connected gamepads (left stick + D-pad)."""
+        dx, dy = 0.0, 0.0
+        for joy in list(self._joysticks.values()):
+            try:
+                if joy.get_numaxes() >= 2:
+                    ax = float(joy.get_axis(0))
+                    ay = float(joy.get_axis(1))
+                    if abs(ax) >= GAMEPAD_DEADZONE:
+                        dx = ax
+                    if abs(ay) >= GAMEPAD_DEADZONE:
+                        dy = ay
+                if joy.get_numhats() >= 1:
+                    hx, hy = joy.get_hat(0)
+                    if hx != 0:
+                        dx = float(hx)
+                    if hy != 0:
+                        dy = float(-hy)  # hat y=+1 is UP, screen y=-1 is UP
+                if abs(dx) > 0.0 or abs(dy) > 0.0:
+                    break
+            except Exception:
+                continue
+        return dx, dy
+
+    def _start_or_fire_shot(self, shot: str, held_id: Optional[int] = None, is_gamepad: bool = False) -> None:
+        if self.phase == "serve_wait" and self.server == "player":
+            self._execute_player_serve(shot)
+        elif self.phase == "rally":
+            cam_assist = self.control_mode in (CONTROL_CAMERA, CONTROL_HYBRID)
+            if self.player.can_hit_ball(self.physics.ball, camera_assist=cam_assist):
+                aim_x, aim_depth = self._get_aim_axes()
+                self._execute_player_strike(shot, self.player.charge, aim_x, aim_depth)
+            else:
+                self.player.charging_shot = shot
+                if is_gamepad:
+                    self._held_gamepad_btn = held_id
+                else:
+                    self._held_shot_key = held_id
+
+    def _release_held_shot(self, is_gamepad: bool = False) -> None:
+        shot = self.player.charging_shot
+        chg = self.player.charge
+        self.player.charging_shot = None
+        self.player.charge = 0.0
+        if is_gamepad:
+            self._held_gamepad_btn = None
+        else:
+            self._held_shot_key = None
+        if self.phase == "rally" and shot is not None:
+            cam_assist = self.control_mode in (CONTROL_CAMERA, CONTROL_HYBRID)
+            if self.player.can_hit_ball(self.physics.ball, camera_assist=cam_assist):
+                aim_x, aim_depth = self._get_aim_axes()
+                self._execute_player_strike(shot, chg, aim_x, aim_depth)
 
     def _sync_cam_mode_idx_from_controller(self) -> None:
         for i, (mid, _) in enumerate(CAMERA_MODES):
@@ -232,6 +326,16 @@ class PingPongGame:
             aim_depth = -1
         elif keys[pygame.K_w] or keys[pygame.K_UP]:
             aim_depth = 1
+
+        if aim_x == 0.0 or aim_depth == 0:
+            gdx, gdy = self._get_gamepad_axes()
+            if aim_x == 0.0 and abs(gdx) >= GAMEPAD_DEADZONE:
+                aim_x = max(-0.85, min(0.85, gdx * 0.95))
+            if aim_depth == 0:
+                if gdy > 0.35:
+                    aim_depth = -1
+                elif gdy < -0.35:
+                    aim_depth = 1
 
         if aim_x == 0.0 and self.control_mode in (CONTROL_CAMERA, CONTROL_HYBRID):
             # Subtle natural cross-court aim from current player side
@@ -450,6 +554,12 @@ class PingPongGame:
             dy += 1.0
 
         manual_move = abs(dx) > 0.0 or abs(dy) > 0.0
+        if not manual_move:
+            gdx, gdy = self._get_gamepad_axes()
+            if abs(gdx) > 0.0 or abs(gdy) > 0.0:
+                dx, dy = gdx, gdy
+                manual_move = True
+
         if manual_move:
             self.player.move_keyboard(dx, dy, dt)
         elif self.control_mode in (CONTROL_CAMERA, CONTROL_HYBRID) and cam_state.tracking:
@@ -662,6 +772,88 @@ class PingPongGame:
             if ev.type == pygame.QUIT:
                 self.running = False
                 return
+
+            # Gamepad hot-plug support
+            if hasattr(pygame, "JOYDEVICEADDED") and ev.type == pygame.JOYDEVICEADDED:
+                try:
+                    joy = pygame.joystick.Joystick(ev.device_index)
+                    joy.init()
+                    self._joysticks[joy.get_instance_id()] = joy
+                except Exception:
+                    pass
+                continue
+            if hasattr(pygame, "JOYDEVICEREMOVED") and ev.type == pygame.JOYDEVICEREMOVED:
+                self._joysticks.pop(ev.instance_id, None)
+                continue
+
+            # Gamepad D-pad navigation in menus
+            if ev.type == pygame.JOYHATMOTION and self.state == "menu":
+                hx, hy = ev.value
+                if hx < 0:
+                    self.player_char_idx = (self.player_char_idx - 1) % len(CHARACTERS)
+                    self.audio.play("menu_move")
+                elif hx > 0:
+                    self.player_char_idx = (self.player_char_idx + 1) % len(CHARACTERS)
+                    self.audio.play("menu_move")
+                elif hy > 0:
+                    self.diff_idx = (self.diff_idx - 1) % len(DIFFICULTIES)
+                    self.audio.play("menu_move")
+                elif hy < 0:
+                    self.diff_idx = (self.diff_idx + 1) % len(DIFFICULTIES)
+                    self.audio.play("menu_move")
+                continue
+
+            # Gamepad buttons (Xbox: A=0, B=1, X=2, Y=3, LB=4, RB=5, Start=7/9)
+            if ev.type == pygame.JOYBUTTONDOWN:
+                btn = ev.button
+                if self.state == "menu":
+                    if btn in (0, GAMEPAD_BTN_PAUSE, GAMEPAD_BTN_START_ALT):
+                        self.audio.play("menu_select")
+                        self.start_match()
+                elif self.state == "calibration":
+                    if btn in (0, 1, GAMEPAD_BTN_PAUSE, GAMEPAD_BTN_START_ALT):
+                        self.state = self._calib_return_state
+                elif self.state == "paused":
+                    if btn in (0, 1, GAMEPAD_BTN_PAUSE, GAMEPAD_BTN_START_ALT):
+                        self.state = "playing"
+                    elif btn == 2:
+                        self.start_match()
+                    elif btn == 3:
+                        self.state = "menu"
+                elif self.state == "victory":
+                    if btn in (0, GAMEPAD_BTN_PAUSE, GAMEPAD_BTN_START_ALT):
+                        self.start_match()
+                    elif btn == 1:
+                        self.state = "menu"
+                elif self.state == "playing":
+                    if btn in (GAMEPAD_BTN_PAUSE, GAMEPAD_BTN_START_ALT):
+                        self.state = "paused"
+                    elif btn == GAMEPAD_BTN_AUTO_SWING:
+                        self.auto_swing = not self.auto_swing
+                    elif btn == GAMEPAD_BTN_SPECIAL:
+                        shot = SHOT_SPECIAL if self.player.energy >= MAX_ENERGY else SHOT_TOPSPIN
+                        self._start_or_fire_shot(shot, btn, is_gamepad=True)
+                    elif btn in GAMEPAD_SHOT_BUTTONS:
+                        self._start_or_fire_shot(GAMEPAD_SHOT_BUTTONS[btn], btn, is_gamepad=True)
+                continue
+
+            if ev.type == pygame.JOYBUTTONUP:
+                if self.state == "playing" and self._held_gamepad_btn == ev.button:
+                    self._release_held_shot(is_gamepad=True)
+                continue
+
+            # Right trigger (RT / R2) as Special / Topspin shortcut
+            if ev.type == pygame.JOYAXISMOTION and self.state == "playing" and ev.axis == 5:
+                pressed = ev.value > 0.4
+                if pressed and not self._gamepad_rt_down:
+                    self._gamepad_rt_down = True
+                    shot = SHOT_SPECIAL if self.player.energy >= MAX_ENERGY else SHOT_TOPSPIN
+                    self._start_or_fire_shot(shot, 105, is_gamepad=True)
+                elif not pressed and self._gamepad_rt_down:
+                    self._gamepad_rt_down = False
+                    if self._held_gamepad_btn == 105:
+                        self._release_held_shot(is_gamepad=True)
+                continue
 
             # Global function keys
             if ev.type == pygame.KEYDOWN:

@@ -81,22 +81,24 @@ python -m pip install --user -r requirements.txt
 
 ---
 
-## Controles do Teclado (e Mouse na Versão Web)
+## Controles do Teclado, Controle (Gamepad) e Mouse
 
-| Ação | Teclas (Python & Web) |
-|---|---|
-| **Mover na mesa** | `W A S D`, `Setas Direcionais` (ou **Mouse** na versão Web) |
-| **Topspin (Vermelho)** — quique rápido para frente | `Clique Esq.`, `J` ou `Z` |
-| **Curva / Slice (Azul)** — curva lateral forte | `K` ou `X` (`Clique Dir.` na Web) |
-| **Smash / Plano (Roxo)** — velocidade pura (+ forte no Ponto Estrela!) | `L` ou `C` |
-| **Lob (Verde)** — bola alta por cima do rival | `I` ou `V` |
-| **Curtinha (Drop Shot)** — cai logo após a rede | Segure `S` (ou `↓`) + `I` (ou `V`) |
-| **Carregar Aura** | Segure `Clique Esq.` ou qualquer tecla de rebatida antes da bola chegar |
-| **Super Tacada Especial** | Encha **100% de Energia** e use `Clique Esq.` ou `E` |
-| **Auto-Rebate (Assistência)** | `T` (liga/desliga rebatida automática ao alinhar com a bola) |
-| **Calibrar Câmera** | `Tab` / `F1` (em jogo) ou `C` (no menu/pausa) |
-| **Ocultar/Mostrar Câmera PiP** | `F3` (Python) |
-| **Pausar / Som Mudo** | `ESC` ou `P` (Pausa) • `M` / `F4` (Mudo) |
+Funciona **plug-and-play** com controles Xbox, PlayStation (DualShock / DualSense), Switch Pro e controles USB/Bluetooth genéricos tanto no **Python (`main.py`)** quanto na **Versão Web (`super_ping_pong_web.html`)**!
+
+| Ação | Teclado (Python & Web) | Controle (Xbox / PlayStation) |
+|---|---|---|
+| **Mover / Mirar** | `W A S D`, `Setas` (ou **Mouse** na Web) | `Analógico Esquerdo` ou `D-Pad` |
+| **Topspin (Vermelho)** — quique rápido para frente | `Clique Esq.`, `J` ou `Z` | `A` / `×` |
+| **Curva / Slice (Azul)** — curva lateral forte | `K` ou `X` (`Clique Dir.` na Web) | `B` / `○` |
+| **Smash / Plano (Roxo)** — velocidade pura (+ forte no Ponto Estrela!) | `L` ou `C` | `X` / `□` |
+| **Lob (Verde)** — bola alta por cima do rival | `I` ou `V` | `Y` / `△` |
+| **Curtinha (Drop Shot)** — cai logo após a rede | Segure `S` (`↓`) + `I` / `V` | Segure `Baixo` + `Y` / `△` |
+| **Carregar Aura** | Segure qualquer tecla/botão de rebatida | Segure `A`/`B`/`X`/`Y` |
+| **Super Tacada Especial** | **100% Energia** + `Clique Esq.` ou `E` | **100% Energia** + `RB` (`R1`) ou `RT` (`R2`) |
+| **Auto-Rebate (Assistência)** | `T` | `LB` (`L1`) |
+| **Calibrar Câmera** | `Tab` / `F1` (em jogo) ou `C` (menu/pausa) | — |
+| **Ocultar/Mostrar Câmera PiP** | `F3` (Python) | — |
+| **Pausar / Som Mudo** | `ESC` ou `P` (Pausa) • `M` / `F4` (Mudo) | `Start` / `Options` (Pausa) |
 
 ---
 

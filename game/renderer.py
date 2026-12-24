@@ -792,11 +792,11 @@ class GameRenderer:
             self._draw_text_shadow(surface, banner_text, self.font_md, COL_GOLD, ban_rect.center, center=True)
 
         # 8. Bottom-Left Shot Legend
-        leg_rect = pygame.Rect(18, 672, 766, 34)
+        leg_rect = pygame.Rect(18, 672, 920, 34)
         _draw_rounded_rect_alpha(surface, leg_rect, COL_DARK_UI, 200, 10, COL_PANEL_BORDER, 1)
         self._draw_text_shadow(
             surface,
-            "[WASD/Setas] Mover   [J/Z] Topspin   [K/X] Curva   [L/C] Smash   [I/V] Lob   [Clique/E] Especial",
+            "[WASD/Setas/Analógico] Mover  •  [J/A] Topspin  •  [K/B] Curva  •  [L/X] Smash  •  [I/Y] Lob  •  [Clique/E/RB] Especial",
             self.font_xs,
             COL_WHITE,
             (32, 681),
@@ -879,7 +879,7 @@ class GameRenderer:
         )
         self._draw_text_shadow(
             surface,
-            "Edição Reino Cogumelo  •  Teclado & Controle por Câmera",
+            "Edição Reino Cogumelo  •  Teclado, Controle (Gamepad) & Câmera",
             self.font_sm,
             COL_WHITE,
             (SCREEN_WIDTH // 2, 86),
@@ -1083,9 +1083,9 @@ class GameRenderer:
         tip_box = pygame.Rect(674, 466, 540, 114)
         _draw_rounded_rect_alpha(surface, tip_box, (18, 26, 46), 220, 12, (64, 92, 144), 1)
         tips = [
-            "Teclado: WASD / Setas para mover  •  J/Z: Topspin  •  K/X: Curva",
-            "         L/C: Smash/Plano  •  I/V: Lob (+Baixo = Curtinha)",
-            "Especial: Carregue 100% da Energia e use CLIQUE ESQ ou E!",
+            "Teclado: WASD/Setas mover • J/Z Topspin • K/X Curva • L/C Smash • I/V Lob",
+            "Controle: Analógico/D-Pad • A/× Top • B/○ Curva • X/□ Smash • Y/△ Lob",
+            "Especial: 100% Energia + Clique Esq / E / RB (R1) / RT (R2)!",
             "Câmera: Mova sua mão ou raquete colorida; gesto rápido rebate!",
         ]
         for i, line in enumerate(tips):
