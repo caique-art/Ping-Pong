@@ -1,0 +1,6 @@
+# Todas estas dependências são opcionais se você usar super_ping_pong_web.html
+# ou o modo tkinter nativo de main.py.
+pygame-ce>=2.5.0
+numpy>=1.26.0
+opencv-contrib-python>=4.8.0
+mediapipe>=1.0.0

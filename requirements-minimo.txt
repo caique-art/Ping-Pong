@@ -1,0 +1,3 @@
+# Opcional: instala apenas o pygame-ce para gráficos/áudio nativos em 60 FPS.
+# Sem nenhuma biblioteca instalada, main.py roda automaticamente no modo tkinter nativo.
+pygame-ce>=2.5.0

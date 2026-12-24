@@ -1,0 +1,314 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Jogar Super Ping-Pong Tennis (.exe)",
+      "type": "process",
+      "command": "${workspaceFolder}/SuperPingPongTennis.exe",
+      "windows": {
+        "command": "${workspaceFolder}/SuperPingPongTennis.exe"
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "${workspaceFolder}/main.py"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "${workspaceFolder}/main.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Jogar Versão Web (Janela App via .exe)",
+      "type": "process",
+      "command": "${workspaceFolder}/SuperPingPongTennis.exe",
+      "args": [
+        "--web"
+      ],
+      "windows": {
+        "command": "${workspaceFolder}/SuperPingPongTennis.exe",
+        "args": [
+          "--web"
+        ]
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "${workspaceFolder}/abrir_versao_web.py"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "${workspaceFolder}/abrir_versao_web.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Servidor Web para Simple Browser do VS Code",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "abrir_versao_web.py",
+        "--port",
+        "8765",
+        "--no-open"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "abrir_versao_web.py",
+          "--port",
+          "8765",
+          "--no-open"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "abrir_versao_web.py",
+          "--port",
+          "8765",
+          "--no-open"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Jogar via Python (main.py)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "main.py"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "main.py"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "main.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Jogar via Python (Modo Tkinter)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "main.py",
+        "--tk"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "main.py",
+          "--tk"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "main.py",
+          "--tk"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Compilar SuperPingPongTennis.exe (Launcher Go)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "build_launcher.py"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "build_launcher.py"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "build_launcher.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Compilar SuperPingPongTennis.exe (PyInstaller - Python Standalone)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "build_exe.py"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "build_exe.py"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "build_exe.py"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Instalar Dependências Python (Pygame)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "-m",
+        "pip",
+        "install",
+        "--user",
+        "-r",
+        "requirements-minimo.txt"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "-m",
+          "pip",
+          "install",
+          "--user",
+          "-r",
+          "requirements-minimo.txt"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "-m",
+          "pip",
+          "install",
+          "--user",
+          "-r",
+          "requirements-minimo.txt"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Rodar Testes do Jogo",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ]
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-v"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

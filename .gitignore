@@ -1,0 +1,35 @@
+# Arquivos binários e grandes (ignorado conforme solicitado)
+SuperPingPongTennis.exe
+Super_Ping_Pong_Tennis.zip
+assets/hand_landmarker.task
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# PyInstaller
+*.manifest
+
+# Go (launcher)
+launcher/*.exe
+launcher/*.test
+launcher/*.out
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs e temporários
+*.log
+*.tmp
